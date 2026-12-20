@@ -16,7 +16,8 @@ services:
 
   web:
     build:
-      context: ./web
+      context: .
+      dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:
       postgres:
@@ -28,12 +29,11 @@ services:
       APP_ENV: production
       APP_KEY: ${APP_KEY:-base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
       APP_URL: ${APP_URL:-http://localhost:8080}
-      DB_CONNECTION: pgsql
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_DATABASE: ${DB_DATABASE:-syslog_hub}
-      DB_USERNAME: ${DB_USERNAME:-syslog}
-      DB_PASSWORD: ${DB_PASSWORD:-syslog}
+      DB_CONNECTION: postgres
+      DATABASE_URL: postgres://${DB_USERNAME:-syslog}:${DB_PASSWORD:-syslog}@postgres:5432/${DB_DATABASE:-syslog_hub}
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
       INGEST_TOKEN: ${INGEST_TOKEN:-changeme-ingest-token}
 
   ingestor:

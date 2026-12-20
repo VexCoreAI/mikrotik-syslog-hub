@@ -94,7 +94,7 @@ fn rx() -> &'static Regexes {
         )
         .unwrap(),
         cmd_head: Regex::new(
-            r"\((?:\*\w+\s*=\s*)?(?P<menu>(?:/[a-z0-9-]+)+)\s+(?P<action>add|set|remove|enable|disable|move)(?:\s+(?P<ids>\*\w+(?:,\*\w+)*))?(?P<rest>.*)\)$",
+            r"\((?:(?P<added_id>\*\w+)\s*=\s*)?(?P<menu>/[a-z0-9-]+(?:\s+[a-z0-9-]+)*?)\s+(?P<action>add|set|remove|enable|disable|move)(?:\s+(?P<ids>\*\w+(?:,\*\w+)*))?(?P<rest>.*)\)$",
         )
         .unwrap(),
         param: Regex::new(
@@ -249,10 +249,15 @@ fn parse_command(body: &str) -> Option<ParsedCmd> {
     let caps = rx().cmd_head.captures(body)?;
     let menu = caps.name("menu")?.as_str().to_string();
     let action = caps.name("action")?.as_str().to_string();
-    let ids: Vec<String> = caps
+    let mut ids: Vec<String> = caps
         .name("ids")
         .map(|m| m.as_str().split(',').map(|s| s.to_string()).collect())
         .unwrap_or_default();
+    if ids.is_empty() {
+        if let Some(added_id) = caps.name("added_id") {
+            ids.push(added_id.as_str().to_string());
+        }
+    }
     let rest = caps.name("rest").map(|m| m.as_str()).unwrap_or("");
     let head = if ids.is_empty() {
         format!("{menu} {action}")

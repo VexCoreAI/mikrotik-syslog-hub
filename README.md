@@ -1,6 +1,6 @@
 # MikroTik Syslog Hub
 
-All-in-one **MikroTik RouterOS** syslog monitoring, config-change auditing, and alert relay platform built with **Rust** (high-throughput UDP/TCP syslog ingestor) and **Laravel** (web dashboard, router inventory, and settings UI).
+All-in-one **MikroTik RouterOS** syslog monitoring, config-change auditing, and alert relay platform built **100% in Rust** using **Laravel Rust** (`laravel/rust` with Inertia + React + TypeScript + Tailwind CSS v4) and a high-throughput Rust UDP/TCP syslog ingestor.
 
 ## Architecture
 
@@ -17,8 +17,9 @@ MikroTik Routers (UDP/TCP 5514)
 └──────┬────────────┬───────┬───┘
        │            │       │
        ▼            ▼       ▼
-  Laravel Hub    WAHA     Zabbix Trapper
-  (PostgreSQL)  (WhatsApp)  (TCP 10051)
+ Laravel Rust     WAHA     Zabbix Trapper
+  (PostgreSQL   (WhatsApp)  (TCP 10051)
+   / SQLite)
 ```
 
 ## Features
@@ -30,7 +31,7 @@ MikroTik Routers (UDP/TCP 5514)
   - Automatically masks secrets (`password`, `private-key`, `preshared-key`, `token`, `community`, script `source`, etc.)
   - Computes `*Impact:*`, `*Affects:*`, old → new diffs, and triple-backtick monospace RouterOS commands
   - Deduplicated WhatsApp delivery via WAHA + optional Zabbix Trapper (`ZBXD\x01`) forwarding
-- **Laravel Web Hub (`web/`)**:
+- **Laravel Rust Web Hub (`src/` + `resources/js/`)**:
   - **Dashboard**: 24h KPI cards, filterable event feed, config-change inspector modal with WhatsApp preview
   - **Routers**: Manage router IP → display name & Zabbix host mapping (unknown IPs auto-discovered)
   - **Settings**: Configure WAHA URL/API key/groups, Zabbix Trapper, and dual timezone formatting live from the browser
@@ -51,4 +52,12 @@ Configure RouterOS:
 ```routeros
 /system logging action add name=syslog-hub target=remote remote=<HOST_IP> remote-port=5514
 /system logging add action=syslog-hub topics=info,warning,error,critical
+```
+
+## Local Development & Testing
+
+```bash
+npm install
+npm run build
+cargo test --workspace
 ```
