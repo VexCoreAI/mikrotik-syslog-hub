@@ -1,0 +1,5 @@
+.env
+/ingestor/target/
+/web/vendor/
+/web/storage/logs/*.log
+/web/database/*.sqlite

@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-syslog_hub}
+      POSTGRES_USER: ${DB_USERNAME:-syslog}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-syslog}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-syslog} -d ${DB_DATABASE:-syslog_hub}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build:
+      context: ./web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:8000"
+    environment:
+      APP_NAME: "MikroTik Syslog Hub"
+      APP_ENV: production
+      APP_KEY: ${APP_KEY:-base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-syslog_hub}
+      DB_USERNAME: ${DB_USERNAME:-syslog}
+      DB_PASSWORD: ${DB_PASSWORD:-syslog}
+      INGEST_TOKEN: ${INGEST_TOKEN:-changeme-ingest-token}
+
+  ingestor:
+    build:
+      context: ./ingestor
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "${SYSLOG_PORT:-5514}:5514/udp"
+      - "${SYSLOG_PORT:-5514}:5514/tcp"
+    environment:
+      SYSLOG_UDP_ADDR: "0.0.0.0:5514"
+      SYSLOG_TCP_ADDR: "0.0.0.0:5514"
+      HUB_API_URL: "http://web:8000"
+      INGEST_TOKEN: ${INGEST_TOKEN:-changeme-ingest-token}
+      STATE_DIR: "/var/lib/mikrotik-syslog-hub"
+      RUST_LOG: "mikrotik_syslog_ingestor=info"
+    volumes:
+      - ingestor_state:/var/lib/mikrotik-syslog-hub
+
+volumes:
+  pgdata:
+  ingestor_state:
