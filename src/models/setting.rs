@@ -47,10 +47,19 @@ pub struct ZabbixConfig {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct GatewayConfig {
+    pub enabled: bool,
+    pub url: String,
+    pub token: String,
+    pub kinds: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct IngestorConfig {
     pub routers: HashMap<String, IngestorRouterConfig>,
     pub waha: WahaConfig,
     pub zabbix: ZabbixConfig,
+    pub gateway: GatewayConfig,
     pub primary_tz_label: String,
     pub primary_tz_offset_hours: i64,
     pub secondary_tz_label: Option<String>,
@@ -152,6 +161,19 @@ impl Setting {
                 enabled: get("zabbix_enabled", "0") == "1",
                 host: get("zabbix_host", ""),
                 port: get("zabbix_port", "10051").parse().unwrap_or(10051),
+            },
+            gateway: GatewayConfig {
+                enabled: get("gateway_enabled", "0") == "1",
+                url: get("gateway_url", ""),
+                token: get("gateway_token", ""),
+                kinds: {
+                    let k = get("gateway_kinds", "critical,login_fail");
+                    if k.is_empty() {
+                        "critical,login_fail".to_string()
+                    } else {
+                        k
+                    }
+                },
             },
             primary_tz_label: {
                 let l = get("primary_tz_label", "WIB");

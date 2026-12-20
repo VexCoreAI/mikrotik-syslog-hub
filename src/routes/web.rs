@@ -14,6 +14,7 @@ pub fn routes(route: &mut Router) {
     route.get("/settings", settings::index);
     route.post("/settings", settings::update);
     route.post("/settings/test-waha", waha_tests::store);
+    route.post("/settings/test-gateway", settings::test_gateway);
 
     route.fallback(async || laravel::abort(404));
 }

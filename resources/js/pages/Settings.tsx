@@ -19,6 +19,10 @@ export default function Settings({ settings }: SettingsProps) {
         zabbix_enabled: settings.zabbix_enabled === '1',
         zabbix_host: settings.zabbix_host ?? '',
         zabbix_port: Number(settings.zabbix_port ?? 10051),
+        gateway_enabled: settings.gateway_enabled === '1',
+        gateway_url: settings.gateway_url ?? '',
+        gateway_token: settings.gateway_token ?? '',
+        gateway_kinds: settings.gateway_kinds ?? 'critical,login_fail',
         primary_tz_label: settings.primary_tz_label ?? 'WIB',
         primary_tz_offset_hours: Number(settings.primary_tz_offset_hours ?? 7),
         secondary_tz_label: settings.secondary_tz_label ?? 'WIT',
@@ -29,6 +33,8 @@ export default function Settings({ settings }: SettingsProps) {
         chat_id: '',
     });
 
+    const testGatewayForm = useForm({});
+
     const handleSave = (e: React.FormEvent) => {
         e.preventDefault();
         form.post('/settings');
@@ -37,6 +43,11 @@ export default function Settings({ settings }: SettingsProps) {
     const handleTestWaha = (e: React.FormEvent) => {
         e.preventDefault();
         testForm.post('/settings/test-waha');
+    };
+
+    const handleTestGateway = (e: React.FormEvent) => {
+        e.preventDefault();
+        testGatewayForm.post('/settings/test-gateway');
     };
 
     return (
@@ -189,6 +200,60 @@ export default function Settings({ settings }: SettingsProps) {
                     </div>
 
                     <div className="rounded-xl border border-slate-800 bg-slate-900 p-5 space-y-4">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <h2 className="text-base font-semibold">ASA Gateway Integration</h2>
+                                <p className="text-xs text-slate-400">
+                                    Forward normalized alerts via HTTP webhook (POST /zabbix)
+                                </p>
+                            </div>
+                            <label className="flex items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    checked={form.data.gateway_enabled}
+                                    onChange={(e) => form.setData('gateway_enabled', e.target.checked)}
+                                />
+                                Enabled
+                            </label>
+                        </div>
+
+                        <div className="grid sm:grid-cols-2 gap-3">
+                            <div>
+                                <label className="block text-xs text-slate-400 mb-1">Gateway Base URL</label>
+                                <input
+                                    type="url"
+                                    value={form.data.gateway_url}
+                                    onChange={(e) => form.setData('gateway_url', e.target.value)}
+                                    placeholder="https://gateway.example.com"
+                                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs text-slate-400 mb-1">Bearer Token</label>
+                                <input
+                                    type="password"
+                                    value={form.data.gateway_token}
+                                    onChange={(e) => form.setData('gateway_token', e.target.value)}
+                                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
+                                />
+                            </div>
+                            <div className="sm:col-span-2">
+                                <label className="block text-xs text-slate-400 mb-1">Event Kinds to Forward</label>
+                                <input
+                                    type="text"
+                                    value={form.data.gateway_kinds}
+                                    onChange={(e) => form.setData('gateway_kinds', e.target.value)}
+                                    placeholder="critical,login_fail"
+                                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm"
+                                />
+                                <p className="text-[11px] text-slate-500 mt-1">
+                                    Comma-separated event kinds (e.g. critical,login_fail or critical,change,login_fail)
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="rounded-xl border border-slate-800 bg-slate-900 p-5 space-y-4">
                         <h2 className="text-base font-semibold">Notification Timezone</h2>
                         <div className="grid sm:grid-cols-4 gap-3">
                             <div>
@@ -253,6 +318,23 @@ export default function Settings({ settings }: SettingsProps) {
                         className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-medium px-4 py-2 rounded-lg cursor-pointer"
                     >
                         Send Test Message
+                    </button>
+                </form>
+
+                <form
+                    onSubmit={handleTestGateway}
+                    className="rounded-xl border border-slate-800 bg-slate-900 p-5 flex items-center justify-between"
+                >
+                    <div>
+                        <div className="text-sm font-medium">Test ASA Gateway Health</div>
+                        <div className="text-xs text-slate-400">Calls GET /health on the saved Gateway Base URL</div>
+                    </div>
+                    <button
+                        type="submit"
+                        disabled={testGatewayForm.processing}
+                        className="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-medium px-4 py-2 rounded-lg cursor-pointer"
+                    >
+                        Test Gateway Health
                     </button>
                 </form>
             </div>

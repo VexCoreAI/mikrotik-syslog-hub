@@ -92,6 +92,33 @@ fn default_zabbix_port() -> u16 {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GatewayConfig {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub url: String,
+    #[serde(default)]
+    pub token: String,
+    #[serde(default = "default_gateway_kinds")]
+    pub kinds: String,
+}
+
+fn default_gateway_kinds() -> String {
+    "critical,login_fail".into()
+}
+
+impl Default for GatewayConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            url: String::new(),
+            token: String::new(),
+            kinds: default_gateway_kinds(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DynamicConfig {
     #[serde(default)]
     pub routers: HashMap<String, RouterConfig>,
@@ -99,6 +126,8 @@ pub struct DynamicConfig {
     pub waha: WahaConfig,
     #[serde(default)]
     pub zabbix: ZabbixConfig,
+    #[serde(default)]
+    pub gateway: GatewayConfig,
     #[serde(default = "default_tz_primary")]
     pub primary_tz_label: String,
     #[serde(default = "default_tz_primary_offset")]
@@ -123,6 +152,7 @@ impl Default for DynamicConfig {
             routers: HashMap::new(),
             waha: WahaConfig::default(),
             zabbix: ZabbixConfig::default(),
+            gateway: GatewayConfig::default(),
             primary_tz_label: default_tz_primary(),
             primary_tz_offset_hours: default_tz_primary_offset(),
             secondary_tz_label: Some("WIT".into()),
